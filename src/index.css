@@ -101,6 +101,11 @@
 	animation: hide-card 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+.card-item {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 72px;
+}
+
 .shortlist-scroll::-webkit-scrollbar {
 	height: 5px;
 }
