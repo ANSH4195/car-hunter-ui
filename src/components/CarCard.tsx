@@ -99,7 +99,7 @@ export function CarCard({
 	return (
 		<>
 			<div
-				className={`card-item ${alwaysExpanded ? "border rounded-lg overflow-hidden h-full flex flex-col" : "border-b last:border-b-0"}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
+				className={`${alwaysExpanded ? "border rounded-lg overflow-hidden h-full flex flex-col" : "border-b last:border-b-0"}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
 			>
 				{/* Tile row — clicking goes to link */}
 				{/* biome-ignore lint/a11y/useSemanticElements: nested action buttons prevent wrapping in <a> */}
