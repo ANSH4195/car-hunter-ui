@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { CarCard } from "./components/CarCard";
 import {
 	FilterBar,
+	FilterSidebar,
 	MobileFilterButton,
 	NavButton,
 } from "./components/FilterBar";
@@ -121,7 +122,7 @@ function App() {
 	const mainListings = filtered.filter((l) => !shortlistedIds.has(l.id));
 
 	return (
-		<div className="min-h-screen bg-background">
+		<div className="min-h-screen bg-background flex flex-col">
 			<header className="sticky top-0 z-10 bg-background border-b px-4 py-3 flex items-center justify-between">
 				<div className="flex items-center gap-2">
 					<NavButton onOpen={() => setNavOpen(true)} />
@@ -150,30 +151,24 @@ function App() {
 			/>
 
 			{view === "active" && (
-				<>
-					<FilterBar
-						filters={filters}
-						onChange={update}
-						onReset={reset}
-						mobileOpen={mobileFiltersOpen}
-						onMobileOpenChange={setMobileFiltersOpen}
-						states={[
-							...new Set(
-								listings
-									.map((l) => l.state)
-									.filter(Boolean) as string[],
-							),
-						].sort()}
-						websites={[
-							...new Set(
-								listings.flatMap((l) =>
-									Object.keys(l.sources ?? {}),
-								),
-							),
-						].sort()}
-					/>
+				<div className="flex flex-1">
+					{(() => {
+						const states = [...new Set(listings.map((l) => l.state).filter(Boolean) as string[])].sort();
+						const websites = [...new Set(listings.flatMap((l) => Object.keys(l.sources ?? {})))].sort();
+						const sharedProps = { filters, onChange: update, onReset: reset, states, websites };
+						return (
+							<>
+								<FilterSidebar {...sharedProps} />
+								<FilterBar
+									{...sharedProps}
+									mobileOpen={mobileFiltersOpen}
+									onMobileOpenChange={setMobileFiltersOpen}
+								/>
+							</>
+						);
+					})()}
 
-					<main className="p-4">
+					<main className="flex-1 p-4">
 						{loading && (
 							<p className="text-muted-foreground">
 								Loading listings…
@@ -256,7 +251,7 @@ function App() {
 							</div>
 						)}
 					</main>
-				</>
+				</div>
 			)}
 
 			{view === "hidden" && <HiddenView />}

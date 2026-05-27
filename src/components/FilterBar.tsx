@@ -1,6 +1,7 @@
 import { Check, ChevronDown, Menu, SlidersHorizontal, X } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import {
 	Select,
@@ -8,6 +9,7 @@ import {
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
+	selectTriggerClass,
 } from "@/components/ui/select";
 import {
 	Sheet,
@@ -49,17 +51,31 @@ function WebsiteMultiSelect({
 	className?: string;
 }) {
 	const [open, setOpen] = useState(false);
+	const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
 	const ref = useRef<HTMLDivElement>(null);
+	const btnRef = useRef<HTMLButtonElement>(null);
+	const dropdownRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		if (!open) return;
 		const handler = (e: MouseEvent) => {
-			if (ref.current && !ref.current.contains(e.target as Node))
+			if (
+				ref.current && !ref.current.contains(e.target as Node) &&
+				dropdownRef.current && !dropdownRef.current.contains(e.target as Node)
+			)
 				setOpen(false);
 		};
 		document.addEventListener("mousedown", handler);
 		return () => document.removeEventListener("mousedown", handler);
 	}, [open]);
+
+	const handleOpen = () => {
+		if (btnRef.current) {
+			const r = btnRef.current.getBoundingClientRect();
+			setPos({ top: r.bottom + 4, left: r.left, width: r.width });
+		}
+		setOpen((v) => !v);
+	};
 
 	const toggle = (site: string) =>
 		onChange(
@@ -76,46 +92,55 @@ function WebsiteMultiSelect({
 				: `${value.length} Sites`;
 
 	return (
-		<div ref={ref} className={`relative ${className ?? ""}`}>
+		<div ref={ref} className={className ?? ""}>
 			<button
+				ref={btnRef}
 				type="button"
-				onClick={() => setOpen((v) => !v)}
+				onClick={handleOpen}
 				aria-expanded={open}
-				className={`flex h-8 w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50${value.length > 0 ? " border-ring" : ""}`}
+				className={`${selectTriggerClass} h-8 w-full${value.length > 0 ? " border-ring" : ""}`}
 			>
 				<span className="flex-1 text-left">{label}</span>
 				<ChevronDown className="pointer-events-none size-4 text-muted-foreground" />
 			</button>
-			{open && (
-				<div className="absolute top-full mt-1 z-50 min-w-36 rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 p-1">
+			{open && createPortal(
+				<div
+					ref={dropdownRef}
+					style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.width, zIndex: 50 }}
+					className="min-w-36 rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 p-1"
+				>
 					{websites.map((site) => (
 						<label
 							key={site}
 							onClick={() => toggle(site)}
 							className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
 						>
-							<span className="flex size-3.5 items-center justify-center rounded-sm border border-input bg-background">
+							<span className={`flex size-3.5 items-center justify-center rounded-sm border ${value.includes(site) ? "bg-muted-foreground border-muted-foreground" : "border-muted-foreground/40 bg-muted/60"}`}>
 								{value.includes(site) && (
-									<Check className="size-2.5 text-foreground" />
+									<Check className="size-2.5 text-background" />
 								)}
 							</span>
 							{site}
 						</label>
 					))}
-				</div>
+				</div>,
+				document.body,
 			)}
 		</div>
 	);
 }
 
-type Props = {
+type SharedProps = {
 	filters: Filters;
 	onChange: (f: Partial<Filters>) => void;
 	onReset: () => void;
-	mobileOpen: boolean;
-	onMobileOpenChange: (open: boolean) => void;
 	states: string[];
 	websites: string[];
+};
+
+type Props = SharedProps & {
+	mobileOpen: boolean;
+	onMobileOpenChange: (open: boolean) => void;
 };
 
 function FilterControls({
@@ -314,6 +339,30 @@ export function NavButton({ onOpen }: { onOpen: () => void }) {
 	);
 }
 
+export function FilterSidebar({
+	filters,
+	onChange,
+	onReset,
+	states,
+	websites,
+}: SharedProps) {
+	return (
+		<aside className="hidden md:flex flex-col gap-4 w-1/5 shrink-0 border-r px-4 py-4 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto">
+			<p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Filters</p>
+			<FilterControls
+				filters={filters}
+				onChange={onChange}
+				showLabels
+				states={states}
+				websites={websites}
+			/>
+			<Button variant="outline" className="w-full mt-auto" onClick={onReset}>
+				Reset filters
+			</Button>
+		</aside>
+	);
+}
+
 export function FilterBar({
 	filters,
 	onChange,
@@ -324,18 +373,7 @@ export function FilterBar({
 	websites,
 }: Props) {
 	return (
-		<>
-			{/* Desktop: horizontally scrollable pill bar */}
-			<div className="hidden md:flex items-center gap-2 overflow-x-auto px-4 py-2 border-b scrollbar-none">
-				<FilterControls
-					filters={filters}
-					onChange={onChange}
-					states={states}
-					websites={websites}
-				/>
-			</div>
-
-			<Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
+		<Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
 				<SheetContent
 					side="right"
 					showCloseButton={false}
@@ -376,6 +414,5 @@ export function FilterBar({
 					</div>
 				</SheetContent>
 			</Sheet>
-		</>
 	);
 }
