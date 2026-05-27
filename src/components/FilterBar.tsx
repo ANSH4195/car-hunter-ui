@@ -1,5 +1,6 @@
-import { Menu, SlidersHorizontal, X } from "lucide-react";
+import { Check, ChevronDown, Menu, SlidersHorizontal, X } from "lucide-react";
 import type React from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Select,
@@ -36,6 +37,77 @@ const SORT_OPTIONS = [
 	{ value: "kms_asc", label: "KMs: lowest" },
 ];
 
+function WebsiteMultiSelect({
+	value,
+	onChange,
+	websites,
+	className,
+}: {
+	value: string[];
+	onChange: (v: string[]) => void;
+	websites: string[];
+	className?: string;
+}) {
+	const [open, setOpen] = useState(false);
+	const ref = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		if (!open) return;
+		const handler = (e: MouseEvent) => {
+			if (ref.current && !ref.current.contains(e.target as Node))
+				setOpen(false);
+		};
+		document.addEventListener("mousedown", handler);
+		return () => document.removeEventListener("mousedown", handler);
+	}, [open]);
+
+	const toggle = (site: string) =>
+		onChange(
+			value.includes(site)
+				? value.filter((s) => s !== site)
+				: [...value, site],
+		);
+
+	const label =
+		value.length === 0
+			? "All Sites"
+			: value.length === 1
+				? value[0]
+				: `${value.length} Sites`;
+
+	return (
+		<div ref={ref} className={`relative ${className ?? ""}`}>
+			<button
+				type="button"
+				onClick={() => setOpen((v) => !v)}
+				aria-expanded={open}
+				className={`flex h-8 w-fit items-center justify-between gap-1.5 rounded-lg border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50${value.length > 0 ? " border-ring" : ""}`}
+			>
+				<span className="flex-1 text-left">{label}</span>
+				<ChevronDown className="pointer-events-none size-4 text-muted-foreground" />
+			</button>
+			{open && (
+				<div className="absolute top-full mt-1 z-50 min-w-36 rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 p-1">
+					{websites.map((site) => (
+						<label
+							key={site}
+							onClick={() => toggle(site)}
+							className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
+						>
+							<span className="flex size-3.5 items-center justify-center rounded-sm border border-input bg-background">
+								{value.includes(site) && (
+									<Check className="size-2.5 text-foreground" />
+								)}
+							</span>
+							{site}
+						</label>
+					))}
+				</div>
+			)}
+		</div>
+	);
+}
+
 type Props = {
 	filters: Filters;
 	onChange: (f: Partial<Filters>) => void;
@@ -43,6 +115,7 @@ type Props = {
 	mobileOpen: boolean;
 	onMobileOpenChange: (open: boolean) => void;
 	states: string[];
+	websites: string[];
 };
 
 function FilterControls({
@@ -50,11 +123,13 @@ function FilterControls({
 	onChange,
 	showLabels = false,
 	states,
+	websites,
 }: {
 	filters: Filters;
 	onChange: (f: Partial<Filters>) => void;
 	showLabels?: boolean;
 	states: string[];
+	websites: string[];
 }) {
 	const tw = (fixed: string) => (showLabels ? "w-full" : `${fixed} shrink-0`);
 
@@ -117,6 +192,17 @@ function FilterControls({
 					</SelectContent>
 				</Select>,
 			)}
+
+			{websites.length > 0 &&
+				wrap(
+					"Website",
+					<WebsiteMultiSelect
+						value={filters.websites}
+						onChange={(v) => onChange({ websites: v })}
+						websites={websites}
+						className={showLabels ? "w-full" : "w-36 shrink-0"}
+					/>,
+				)}
 
 			{wrap(
 				"Min Year",
@@ -235,6 +321,7 @@ export function FilterBar({
 	mobileOpen,
 	onMobileOpenChange,
 	states,
+	websites,
 }: Props) {
 	return (
 		<>
@@ -244,6 +331,7 @@ export function FilterBar({
 					filters={filters}
 					onChange={onChange}
 					states={states}
+					websites={websites}
 				/>
 			</div>
 
@@ -274,6 +362,7 @@ export function FilterBar({
 							onChange={onChange}
 							showLabels
 							states={states}
+							websites={websites}
 						/>
 					</div>
 					<div className="px-4 py-4 border-t mt-auto">

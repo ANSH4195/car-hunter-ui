@@ -164,6 +164,13 @@ function App() {
 									.filter(Boolean) as string[],
 							),
 						].sort()}
+						websites={[
+							...new Set(
+								listings.flatMap((l) =>
+									Object.keys(l.sources ?? {}),
+								),
+							),
+						].sort()}
 					/>
 
 					<main className="p-4">

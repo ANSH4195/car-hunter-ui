@@ -13,6 +13,7 @@ export type Filters = {
 	minYear: number | null;
 	maxKms: number | null;
 	state: string | null;
+	websites: string[];
 	sort: SortKey;
 };
 
@@ -21,6 +22,7 @@ const DEFAULT_FILTERS: Filters = {
 	minYear: null,
 	maxKms: null,
 	state: null,
+	websites: [],
 	sort: "first_seen_desc",
 };
 
@@ -32,6 +34,7 @@ function readFromUrl(): Filters {
 		minYear: p.get("year") ? Number(p.get("year")) : null,
 		maxKms: p.get("kms") ? Number(p.get("kms")) : null,
 		state: p.get("state"),
+		websites: p.get("sites") ? p.get("sites")!.split(",") : [],
 		sort: sort ?? "first_seen_desc",
 	};
 }
@@ -42,6 +45,7 @@ function writeToUrl(f: Filters) {
 	if (f.minYear) p.set("year", String(f.minYear));
 	if (f.maxKms) p.set("kms", String(f.maxKms));
 	if (f.state) p.set("state", f.state);
+	if (f.websites.length > 0) p.set("sites", f.websites.join(","));
 	if (f.sort !== "first_seen_desc") p.set("sort", f.sort);
 	const qs = p.toString();
 	history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
@@ -71,6 +75,12 @@ export function useFilters(listings: Listing[]) {
 			const state = filters.state;
 			result = result.filter(
 				(l) => l.state?.toLowerCase() === state.toLowerCase(),
+			);
+		}
+		if (filters.websites.length > 0) {
+			const ws = new Set(filters.websites);
+			result = result.filter((l) =>
+				Object.keys(l.sources ?? {}).some((k) => ws.has(k)),
 			);
 		}
 
