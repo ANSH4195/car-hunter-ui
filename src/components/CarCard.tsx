@@ -99,7 +99,7 @@ export function CarCard({
 	return (
 		<>
 			<div
-				className={`${alwaysExpanded ? "border rounded-lg overflow-hidden" : "border-b last:border-b-0"}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
+				className={`${alwaysExpanded ? "border rounded-lg overflow-hidden h-full flex flex-col" : "border-b last:border-b-0"}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
 			>
 				{/* Tile row — clicking goes to link */}
 				{/* biome-ignore lint/a11y/useSemanticElements: nested action buttons prevent wrapping in <a> */}
@@ -187,16 +187,16 @@ export function CarCard({
 				{isExpanded && (
 					// biome-ignore lint/a11y/noStaticElementInteractions: stops tile click from firing when interacting with details
 					<div
-						className="px-3 pb-3 pt-1 bg-muted/30"
+						className={`px-3 pb-3 pt-1 bg-muted/30${alwaysExpanded ? " flex-1" : ""}`}
 						onClick={(e) => e.stopPropagation()}
 						onKeyDown={(e) => e.stopPropagation()}
 					>
-						<div className="flex items-center gap-3">
+						<div className={`flex gap-3${alwaysExpanded ? " h-full" : " items-center"}`}>
 							{listing.image_url && (
 								<button
 									type="button"
 									onClick={() => setImageOpen(true)}
-									className="shrink-0 w-24 h-24 overflow-hidden rounded-lg bg-muted"
+									className={`shrink-0 w-24 h-24 overflow-hidden rounded-lg bg-muted${alwaysExpanded ? " self-center" : ""}`}
 									aria-label="View full image"
 								>
 									<img

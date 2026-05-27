@@ -101,6 +101,24 @@
 	animation: hide-card 500ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+.shortlist-scroll::-webkit-scrollbar {
+	height: 5px;
+}
+
+.shortlist-scroll::-webkit-scrollbar-track {
+	background: #1a1a1a;
+	border-radius: 9999px;
+}
+
+.shortlist-scroll::-webkit-scrollbar-thumb {
+	background: #555;
+	border-radius: 9999px;
+}
+
+.shortlist-scroll::-webkit-scrollbar-thumb:hover {
+	background: #777;
+}
+
 * {
 	border-color: var(--border);
 }

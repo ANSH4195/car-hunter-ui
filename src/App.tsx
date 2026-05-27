@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronUp, EyeOff, List } from "lucide-react";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { EyeOff, List } from "lucide-react";
+import { useLayoutEffect, useState } from "react";
 import { CarCard } from "./components/CarCard";
 import {
 	FilterBar,
@@ -100,7 +100,6 @@ function App() {
 	const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 	const [navOpen, setNavOpen] = useState(false);
 	const [view, setView] = useState<View>("active");
-	const [shortlistOpen, setShortlistOpen] = useState(false);
 	const [isDesktop, setIsDesktop] = useState(() => window.matchMedia("(min-width: 768px)").matches);
 
 	useLayoutEffect(() => {
@@ -109,10 +108,6 @@ function App() {
 		mq.addEventListener("change", handler);
 		return () => mq.removeEventListener("change", handler);
 	}, []);
-
-	useEffect(() => {
-		if (shortlistedIds.size === 0) setShortlistOpen(false);
-	}, [shortlistedIds.size]);
 
 	const hideAndUnshortlist = async (id: string) => {
 		removeFromShortlist(id);
@@ -190,48 +185,39 @@ function App() {
 							!error &&
 							isLoaded &&
 							shortlistListings.length > 0 && (
-								<div className="mb-2">
-									<button
-										type="button"
-										onClick={() =>
-											setShortlistOpen((v) => !v)
-										}
-										className="w-full flex items-center gap-2 px-1 py-2 text-sm text-muted-foreground select-none"
+								<div className="mb-4">
+									<div
+										className="w-full flex items-center justify-center mb-3"
+										style={{
+											height: "15px",
+											background: [
+												"linear-gradient(to bottom, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 55%)",
+												"linear-gradient(to right, var(--background) 0%, #C1272D 18%, #C1272D 82%, var(--background) 100%)",
+											].join(", "),
+										}}
 									>
-										<div className="flex-1 h-px bg-border" />
-										<span className="font-medium tracking-wide">
-											Shortlist
+										<span
+											className="text-white font-bold tracking-[0.3em] select-none"
+											style={{ fontSize: "8px" }}
+										>
+											SHORTLIST
 										</span>
-										<div className="flex-1 h-px bg-border" />
-										{shortlistOpen ? (
-											<ChevronUp size={14} />
-										) : (
-											<ChevronDown size={14} />
-										)}
-									</button>
-									{shortlistOpen && (
-										<div className={isDesktop ? "grid grid-cols-2 gap-3" : "overflow-hidden"}>
-											{shortlistListings.map(
-												(listing) => (
-													<CarCard
-														key={listing.id}
-														listing={listing}
-														onShortlist={
-															toggleShortlist
-														}
-														isShortlisted={true}
-														onHide={
-															hideAndUnshortlist
-														}
-														onRemove={
-															removeAndUnshortlist
-														}
-														alwaysExpanded={isDesktop}
-													/>
-												),
-											)}
-										</div>
-									)}
+									</div>
+									<div className="shortlist-scroll flex gap-3 overflow-x-auto pb-2">
+										{shortlistListings.map((listing) => (
+											<div key={listing.id} className="shrink-0 w-80 flex flex-col">
+												<CarCard
+													listing={listing}
+													onShortlist={toggleShortlist}
+													isShortlisted={true}
+													onHide={hideAndUnshortlist}
+													onRemove={removeAndUnshortlist}
+													alwaysExpanded={true}
+												/>
+											</div>
+										))}
+									</div>
+									<div className="h-px bg-border mx-1 mt-3" />
 								</div>
 							)}
 
