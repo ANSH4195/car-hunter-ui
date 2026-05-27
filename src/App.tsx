@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, EyeOff, List } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { CarCard } from "./components/CarCard";
 import {
 	FilterBar,
@@ -101,6 +101,14 @@ function App() {
 	const [navOpen, setNavOpen] = useState(false);
 	const [view, setView] = useState<View>("active");
 	const [shortlistOpen, setShortlistOpen] = useState(false);
+	const [isDesktop, setIsDesktop] = useState(() => window.matchMedia("(min-width: 768px)").matches);
+
+	useLayoutEffect(() => {
+		const mq = window.matchMedia("(min-width: 768px)");
+		const handler = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+		mq.addEventListener("change", handler);
+		return () => mq.removeEventListener("change", handler);
+	}, []);
 
 	useEffect(() => {
 		if (shortlistedIds.size === 0) setShortlistOpen(false);
@@ -202,7 +210,7 @@ function App() {
 										)}
 									</button>
 									{shortlistOpen && (
-										<div className="overflow-hidden">
+										<div className={isDesktop ? "grid grid-cols-2 gap-3" : "overflow-hidden"}>
 											{shortlistListings.map(
 												(listing) => (
 													<CarCard
@@ -218,6 +226,7 @@ function App() {
 														onRemove={
 															removeAndUnshortlist
 														}
+														alwaysExpanded={isDesktop}
 													/>
 												),
 											)}
@@ -235,7 +244,7 @@ function App() {
 								</p>
 							)}
 						{!loading && !error && mainListings.length > 0 && (
-							<div className="overflow-hidden">
+							<div className={isDesktop ? "grid grid-cols-2 gap-3" : "overflow-hidden"}>
 								{mainListings.map((listing) => (
 									<CarCard
 										key={listing.id}
@@ -246,6 +255,7 @@ function App() {
 										isShortlisted={shortlistedIds.has(
 											listing.id,
 										)}
+										alwaysExpanded={isDesktop}
 									/>
 								))}
 							</div>

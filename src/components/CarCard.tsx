@@ -23,6 +23,7 @@ type Props = {
 	onRestore?: (id: string) => Promise<void>;
 	onShortlist?: (id: string) => void;
 	isShortlisted?: boolean;
+	alwaysExpanded?: boolean;
 };
 
 function formatPrice(price: number | null) {
@@ -48,9 +49,11 @@ export function CarCard({
 	onRestore,
 	onShortlist,
 	isShortlisted,
+	alwaysExpanded,
 }: Props) {
 	const [imageOpen, setImageOpen] = useState(false);
 	const [expanded, setExpanded] = useState(false);
+	const isExpanded = alwaysExpanded || expanded;
 	const [removing, setRemoving] = useState(false);
 	const [hiding, setHiding] = useState(false);
 
@@ -96,7 +99,7 @@ export function CarCard({
 	return (
 		<>
 			<div
-				className={`border-b last:border-b-0${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
+				className={`${alwaysExpanded ? "border rounded-lg overflow-hidden" : "border-b last:border-b-0"}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
 			>
 				{/* Tile row — clicking goes to link */}
 				{/* biome-ignore lint/a11y/useSemanticElements: nested action buttons prevent wrapping in <a> */}
@@ -107,7 +110,7 @@ export function CarCard({
 					onKeyDown={(e) => e.key === "Enter" && handleTileClick()}
 					className="flex items-center gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
 				>
-					{!expanded &&
+					{!isExpanded &&
 						(listing.image_url ? (
 							<button
 								type="button"
@@ -161,25 +164,27 @@ export function CarCard({
 						</p>
 					</div>
 
-					<button
-						type="button"
-						onClick={(e) => {
-							e.stopPropagation();
-							setExpanded((v) => !v);
-						}}
-						className="shrink-0 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors border-l"
-						aria-label={expanded ? "Collapse" : "Expand"}
-					>
-						{expanded ? (
-							<ChevronUp size={16} />
-						) : (
-							<ChevronDown size={16} />
-						)}
-					</button>
+					{!alwaysExpanded && (
+						<button
+							type="button"
+							onClick={(e) => {
+								e.stopPropagation();
+								setExpanded((v) => !v);
+							}}
+							className="shrink-0 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors border-l"
+							aria-label={isExpanded ? "Collapse" : "Expand"}
+						>
+							{isExpanded ? (
+								<ChevronUp size={16} />
+							) : (
+								<ChevronDown size={16} />
+							)}
+						</button>
+					)}
 				</div>
 
 				{/* Expanded details — clicks don't navigate */}
-				{expanded && (
+				{isExpanded && (
 					// biome-ignore lint/a11y/noStaticElementInteractions: stops tile click from firing when interacting with details
 					<div
 						className="px-3 pb-3 pt-1 bg-muted/30"
