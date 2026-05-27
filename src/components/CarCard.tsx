@@ -124,6 +124,7 @@ export function CarCard({
 								<img
 									src={listing.image_url}
 									alt={title}
+									loading="lazy"
 									className="h-full w-full object-contain"
 								/>
 							</button>
@@ -202,6 +203,7 @@ export function CarCard({
 									<img
 										src={listing.image_url}
 										alt={title}
+										loading="lazy"
 										className="h-full w-full object-contain"
 									/>
 								</button>
