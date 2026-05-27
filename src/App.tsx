@@ -168,7 +168,7 @@ function App() {
 						);
 					})()}
 
-					<main className="flex-1 p-4">
+					<main className="flex-1 min-w-0 p-4">
 						{loading && (
 							<p className="text-muted-foreground">
 								Loading listings…
