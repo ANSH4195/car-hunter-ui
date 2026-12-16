@@ -96,10 +96,37 @@ export function CarCard({
 		if (primaryUrl) window.open(primaryUrl, "_blank", "noreferrer");
 	};
 
+	const specs = [
+		listing.fuel && { icon: Fuel, label: listing.fuel, tint: "bg-butter" },
+		listing.kms != null && {
+			icon: Gauge,
+			label: formatKms(listing.kms),
+			tint: "bg-sky",
+		},
+		listing.transmission && {
+			icon: Settings2,
+			label: listing.transmission,
+			tint: "bg-lavender",
+		},
+		listing.location && {
+			icon: MapPin,
+			label: listing.location,
+			tint: "bg-peach",
+		},
+		listing.color && { icon: Droplet, label: listing.color, tint: "bg-mint" },
+	].filter(Boolean) as {
+		icon: typeof Fuel;
+		label: string;
+		tint: string;
+	}[];
+
+	const iconBtn =
+		"size-8 rounded-lg border-[1.5px] border-ink bg-card shadow-brutal-sm hover:-translate-x-px hover:-translate-y-px hover:shadow-brutal active:translate-x-0.5 active:translate-y-0.5 active:shadow-none";
+
 	return (
 		<>
 			<div
-				className={`${alwaysExpanded ? "border rounded-lg overflow-hidden h-full flex flex-col" : "border-b last:border-b-0"}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
+				className={`group/card rounded-xl border-[1.5px] border-ink bg-card shadow-brutal overflow-hidden transition-[transform,box-shadow] duration-150 hover:-translate-x-px hover:-translate-y-px hover:shadow-brutal-lg${alwaysExpanded ? " h-full flex flex-col" : ""}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
 			>
 				{/* Tile row — clicking goes to link */}
 				{/* biome-ignore lint/a11y/useSemanticElements: nested action buttons prevent wrapping in <a> */}
@@ -108,7 +135,7 @@ export function CarCard({
 					tabIndex={0}
 					onClick={handleTileClick}
 					onKeyDown={(e) => e.key === "Enter" && handleTileClick()}
-					className="flex items-center gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
+					className="flex items-center gap-3 cursor-pointer px-3 py-2.5 hover:bg-lavender/40 transition-colors outline-none focus-visible:bg-lavender/60"
 				>
 					{!isExpanded &&
 						(listing.image_url ? (
@@ -118,7 +145,7 @@ export function CarCard({
 									e.stopPropagation();
 									setImageOpen(true);
 								}}
-								className="shrink-0 w-12 h-12 overflow-hidden rounded"
+								className="shrink-0 w-14 h-14 overflow-hidden rounded-lg border-[1.5px] border-ink bg-muted"
 								aria-label="View full image"
 							>
 								<img
@@ -129,12 +156,16 @@ export function CarCard({
 								/>
 							</button>
 						) : (
-							<div className="shrink-0 w-12 h-12 rounded bg-muted" />
+							<div className="shrink-0 w-14 h-14 rounded-lg border-[1.5px] border-ink bg-muted" />
 						))}
 
-					<div className="flex-1 min-w-0 py-2 pr-2">
-						<p className="flex items-center gap-1.5 text-sm font-medium leading-snug overflow-hidden">
-							{listing.year && <span>{listing.year}</span>}
+					<div className="flex-1 min-w-0">
+						<p className="flex items-center gap-1.5 text-[0.95rem] font-semibold leading-snug overflow-hidden">
+							{listing.year && (
+								<span className="shrink-0 rounded-md bg-lavender px-1.5 text-xs font-semibold leading-5 tabular-nums">
+									{listing.year}
+								</span>
+							)}
 							{logoUrl && (
 								<img
 									src={logoUrl}
@@ -151,15 +182,14 @@ export function CarCard({
 								<span className="truncate">{modelText}</span>
 							)}
 						</p>
-						<p className="text-sm text-muted-foreground">
-							<span className="font-semibold text-foreground">
+						<p className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+							<span className="rounded-md border-[1.5px] border-ink bg-mint px-1.5 text-sm font-bold leading-5 text-ink tabular-nums">
 								{formatPrice(lowestPrice)}
 							</span>
 							{listing.kms != null && (
-								<span>
-									{" "}
-									· {formatKmsShort(listing.kms)}
-									{listing.fuel ? ` • ${listing.fuel}` : ""}
+								<span className="truncate tabular-nums">
+									{formatKmsShort(listing.kms)}
+									{listing.fuel ? ` · ${listing.fuel}` : ""}
 								</span>
 							)}
 						</p>
@@ -172,7 +202,7 @@ export function CarCard({
 								e.stopPropagation();
 								setExpanded((v) => !v);
 							}}
-							className="shrink-0 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors border-l"
+							className={`shrink-0 flex items-center justify-center text-ink transition-all ${iconBtn}${isExpanded ? " bg-lavender" : ""}`}
 							aria-label={isExpanded ? "Collapse" : "Expand"}
 						>
 							{isExpanded ? (
@@ -188,16 +218,16 @@ export function CarCard({
 				{isExpanded && (
 					// biome-ignore lint/a11y/noStaticElementInteractions: stops tile click from firing when interacting with details
 					<div
-						className={`px-3 pb-3 pt-1 bg-muted/30${alwaysExpanded ? " flex-1" : ""}`}
+						className={`border-t-[1.5px] border-dashed border-ink/40 bg-background/60 p-3${alwaysExpanded ? " flex-1" : ""}`}
 						onClick={(e) => e.stopPropagation()}
 						onKeyDown={(e) => e.stopPropagation()}
 					>
-						<div className={`flex gap-3${alwaysExpanded ? " h-full" : " items-center"}`}>
+						<div className={`flex gap-3${alwaysExpanded ? " h-full" : " items-start"}`}>
 							{listing.image_url && (
 								<button
 									type="button"
 									onClick={() => setImageOpen(true)}
-									className={`shrink-0 w-24 h-24 overflow-hidden rounded-lg bg-muted${alwaysExpanded ? " self-center" : ""}`}
+									className={`shrink-0 w-28 h-28 overflow-hidden rounded-lg border-[1.5px] border-ink bg-card shadow-brutal-sm${alwaysExpanded ? " self-center" : ""}`}
 									aria-label="View full image"
 								>
 									<img
@@ -208,65 +238,27 @@ export function CarCard({
 									/>
 								</button>
 							)}
-							<div className="flex-1 flex flex-col justify-between">
-								<div className="flex flex-col gap-1 text-sm text-muted-foreground">
-									{listing.fuel && (
-										<span className="flex items-center gap-1.5">
-											<Fuel size={13} />
-											{listing.fuel}
+							<div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
+								<div className="flex flex-wrap gap-1.5">
+									{specs.map(({ icon: Icon, label, tint }) => (
+										<span
+											key={label}
+											className={`inline-flex max-w-full items-center gap-1 rounded-full border border-ink/70 ${tint} px-2 py-0.5 text-xs font-medium text-ink`}
+										>
+											<Icon size={12} className="shrink-0" />
+											<span className="truncate">{label}</span>
 										</span>
-									)}
-									{listing.kms != null && (
-										<span className="flex items-center gap-1.5">
-											<Gauge size={13} />
-											{formatKms(listing.kms)}
-										</span>
-									)}
-									{listing.transmission && (
-										<span className="flex items-center gap-1.5">
-											<Settings2 size={13} />
-											{listing.transmission}
-										</span>
-									)}
-									{listing.location && (
-										<span className="flex items-center gap-1.5">
-											<MapPin size={13} />
-											{listing.location}
-										</span>
-									)}
-									{listing.color && (
-										<span className="flex items-center gap-1.5">
-											<Droplet size={13} />
-											{listing.color}
-										</span>
-									)}
-								</div>
-								<div className="flex justify-center gap-[8px] my-2">
-									{[
-										"1",
-										"2",
-										"3",
-										"4",
-										"5",
-										"6",
-										"7",
-										"8",
-									].map((k) => (
-										<div
-											key={k}
-											className="w-[3px] h-[3px] rounded-full bg-border"
-										/>
 									))}
 								</div>
-								<div className="flex items-center justify-between">
-									<div className="flex gap-1">
+								<div className="flex items-center justify-between gap-2">
+									<div className="flex gap-1.5">
 										{onRestore ? (
 											<Button
 												variant="ghost"
 												size="icon-sm"
 												onClick={handleRestore}
 												aria-label="Restore listing"
-												className="text-muted-foreground hover:text-foreground"
+												className={`${iconBtn} hover:bg-mint`}
 											>
 												<Eye />
 											</Button>
@@ -286,11 +278,11 @@ export function CarCard({
 																? "Remove from shortlist"
 																: "Add to shortlist"
 														}
-														className={
+														className={`${iconBtn} ${
 															isShortlisted
-																? "text-rose-500"
-																: "text-muted-foreground hover:text-rose-500"
-														}
+																? "bg-pink text-rose-600 hover:bg-pink"
+																: "hover:bg-pink hover:text-rose-600"
+														}`}
 													>
 														<Heart
 															fill={
@@ -307,7 +299,7 @@ export function CarCard({
 														size="icon-sm"
 														onClick={handleHide}
 														aria-label="Hide listing"
-														className="text-muted-foreground hover:text-foreground"
+														className={`${iconBtn} hover:bg-butter`}
 													>
 														<EyeOff />
 													</Button>
@@ -318,7 +310,7 @@ export function CarCard({
 														size="icon-sm"
 														onClick={handleRemove}
 														aria-label="Delete listing"
-														className="text-muted-foreground hover:text-destructive"
+														className={`${iconBtn} hover:bg-peach hover:text-destructive`}
 													>
 														<Trash2 />
 													</Button>
@@ -328,7 +320,7 @@ export function CarCard({
 									</div>
 									{Object.keys(listing.sources ?? {}).length >
 										0 && (
-										<div className="flex gap-1.5">
+										<div className="flex gap-1">
 											{Object.entries(
 												listing.sources,
 											).map(([source, { url }]) => (
@@ -341,11 +333,12 @@ export function CarCard({
 														e.stopPropagation()
 													}
 													title={source}
+													className="flex size-7 items-center justify-center rounded-md border border-ink/60 bg-card hover:bg-lavender transition-colors"
 												>
 													<img
 														src={`https://www.google.com/s2/favicons?domain=${new URL(url).hostname}&sz=32`}
 														alt={source}
-														className="w-5 h-5 rounded-sm opacity-70 hover:opacity-100 transition-opacity"
+														className="w-4 h-4 rounded-sm"
 													/>
 												</a>
 											))}
@@ -360,12 +353,12 @@ export function CarCard({
 
 			{listing.image_url && (
 				<Dialog open={imageOpen} onOpenChange={setImageOpen}>
-					<DialogContent className="max-w-3xl p-0">
+					<DialogContent className="max-w-3xl sm:max-w-3xl p-2 bg-card">
 						<DialogTitle className="sr-only">{title}</DialogTitle>
 						<img
 							src={listing.image_url}
 							alt={title}
-							className="w-full rounded-lg object-contain max-h-[80vh]"
+							className="w-full rounded-xl object-contain max-h-[80vh]"
 						/>
 					</DialogContent>
 				</Dialog>

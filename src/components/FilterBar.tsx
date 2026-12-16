@@ -98,26 +98,26 @@ function WebsiteMultiSelect({
 				type="button"
 				onClick={handleOpen}
 				aria-expanded={open}
-				className={`${selectTriggerClass} h-8 w-full${value.length > 0 ? " border-ring" : ""}`}
+				className={`${selectTriggerClass} h-9 w-full${value.length > 0 ? " bg-lavender" : ""}`}
 			>
 				<span className="flex-1 text-left">{label}</span>
-				<ChevronDown className="pointer-events-none size-4 text-muted-foreground" />
+				<ChevronDown className="pointer-events-none size-4 text-ink" />
 			</button>
 			{open && createPortal(
 				<div
 					ref={dropdownRef}
 					style={{ position: "fixed", top: pos.top, left: pos.left, width: pos.width, zIndex: 50 }}
-					className="min-w-36 rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 p-1"
+					className="min-w-36 rounded-xl border-[1.5px] border-ink bg-popover text-popover-foreground shadow-brutal p-1"
 				>
 					{websites.map((site) => (
 						<label
 							key={site}
 							onClick={() => toggle(site)}
-							className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
+							className="flex items-center gap-2 cursor-pointer rounded-md px-2 py-1.5 text-sm hover:bg-lavender"
 						>
-							<span className={`flex size-3.5 items-center justify-center rounded-sm border ${value.includes(site) ? "bg-muted-foreground border-muted-foreground" : "border-muted-foreground/40 bg-muted/60"}`}>
+							<span className={`flex size-4 items-center justify-center rounded border-[1.5px] border-ink ${value.includes(site) ? "bg-primary" : "bg-card"}`}>
 								{value.includes(site) && (
-									<Check className="size-2.5 text-background" />
+									<Check className="size-3 text-ink" strokeWidth={3} />
 								)}
 							</span>
 							{site}
@@ -156,12 +156,14 @@ function FilterControls({
 	states: string[];
 	websites: string[];
 }) {
-	const tw = (fixed: string) => (showLabels ? "w-full" : `${fixed} shrink-0`);
+	// Compact mode = horizontal pill strip; active filters get a lavender fill
+	const tw = (active: boolean) =>
+		`${showLabels ? "w-full" : "shrink-0 rounded-full pl-3.5"}${active ? " bg-lavender" : ""}`;
 
 	const wrap = (label: string, el: React.ReactNode) =>
 		showLabels ? (
 			<div className="flex flex-col gap-1.5">
-				<span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+				<span className="text-[0.7rem] font-semibold text-muted-foreground uppercase tracking-wider">
 					{label}
 				</span>
 				{el}
@@ -180,7 +182,7 @@ function FilterControls({
 						onChange({ make: v === "all" ? null : v })
 					}
 				>
-					<SelectTrigger className={tw("w-36")}>
+					<SelectTrigger className={tw(filters.make != null)}>
 						<SelectValue>{filters.make ?? "All Makes"}</SelectValue>
 					</SelectTrigger>
 					<SelectContent>
@@ -202,7 +204,7 @@ function FilterControls({
 						onChange({ state: v === "all" ? null : v })
 					}
 				>
-					<SelectTrigger className={tw("w-36")}>
+					<SelectTrigger className={tw(filters.state != null)}>
 						<SelectValue>
 							{filters.state ?? "All States"}
 						</SelectValue>
@@ -225,7 +227,7 @@ function FilterControls({
 						value={filters.websites}
 						onChange={(v) => onChange({ websites: v })}
 						websites={websites}
-						className={showLabels ? "w-full" : "w-36 shrink-0"}
+						className={showLabels ? "w-full" : "shrink-0 [&>button]:rounded-full [&>button]:pl-3.5"}
 					/>,
 				)}
 
@@ -237,7 +239,7 @@ function FilterControls({
 						onChange({ minYear: v === "all" ? null : Number(v) })
 					}
 				>
-					<SelectTrigger className={tw("w-28")}>
+					<SelectTrigger className={tw(filters.minYear != null)}>
 						<SelectValue>
 							{filters.minYear
 								? `${filters.minYear}+`
@@ -263,7 +265,7 @@ function FilterControls({
 						onChange({ maxKms: v === "all" ? null : Number(v) })
 					}
 				>
-					<SelectTrigger className={tw("w-36")}>
+					<SelectTrigger className={tw(filters.maxKms != null)}>
 						<SelectValue>
 							{filters.maxKms
 								? `Under ${filters.maxKms / 1000}K`
@@ -289,7 +291,7 @@ function FilterControls({
 						onChange({ sort: v as Filters["sort"] })
 					}
 				>
-					<SelectTrigger className={tw("w-44")}>
+					<SelectTrigger className={tw(filters.sort !== "first_seen_desc")}>
 						<SelectValue>
 							{
 								SORT_OPTIONS.find(
@@ -339,7 +341,7 @@ export function NavButton({ onOpen }: { onOpen: () => void }) {
 	);
 }
 
-export function FilterSidebar({
+export function FilterStrip({
 	filters,
 	onChange,
 	onReset,
@@ -347,19 +349,26 @@ export function FilterSidebar({
 	websites,
 }: SharedProps) {
 	return (
-		<aside className="hidden md:flex flex-col gap-4 w-1/5 shrink-0 border-r px-4 py-4 sticky top-[57px] h-[calc(100vh-57px)] overflow-y-auto">
-			<p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Filters</p>
-			<FilterControls
-				filters={filters}
-				onChange={onChange}
-				showLabels
-				states={states}
-				websites={websites}
-			/>
-			<Button variant="outline" className="w-full mt-auto" onClick={onReset}>
-				Reset filters
-			</Button>
-		</aside>
+		<div className="hidden md:block sticky top-[60px] z-10 border-b-2 border-ink bg-background/90 backdrop-blur">
+			<div className="shortlist-scroll flex items-center gap-2.5 overflow-x-auto px-6 pt-3 pb-3.5">
+				<span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-sky px-3 h-9 text-sm font-semibold">
+					<SlidersHorizontal size={14} /> Filters
+				</span>
+				<FilterControls
+					filters={filters}
+					onChange={onChange}
+					states={states}
+					websites={websites}
+				/>
+				<Button
+					variant="outline"
+					className="shrink-0 rounded-full px-4 hover:bg-peach"
+					onClick={onReset}
+				>
+					<X /> Reset
+				</Button>
+			</div>
+		</div>
 	);
 }
 
@@ -379,8 +388,10 @@ export function FilterBar({
 					showCloseButton={false}
 					className="flex flex-col gap-0 px-0 pt-0"
 				>
-					<div className="flex items-center justify-between px-4 py-3">
-						<SheetTitle>Filters</SheetTitle>
+					<div className="flex items-center justify-between px-4 h-[60px] border-b-2 border-ink">
+						<SheetTitle className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-ink bg-sky px-2.5 py-0.5 text-sm">
+							<SlidersHorizontal size={13} /> Filters
+						</SheetTitle>
 						<SheetClose
 							render={
 								<Button
@@ -393,7 +404,6 @@ export function FilterBar({
 							<X />
 						</SheetClose>
 					</div>
-					<hr className="border-border" />
 					<div className="flex flex-col gap-4 px-4 pt-4 flex-1">
 						<FilterControls
 							filters={filters}
@@ -403,10 +413,10 @@ export function FilterBar({
 							websites={websites}
 						/>
 					</div>
-					<div className="px-4 py-4 border-t mt-auto">
+					<div className="px-4 py-4 border-t-2 border-ink mt-auto">
 						<Button
 							variant="outline"
-							className="w-full"
+							className="w-full hover:bg-peach"
 							onClick={onReset}
 						>
 							Reset filters
