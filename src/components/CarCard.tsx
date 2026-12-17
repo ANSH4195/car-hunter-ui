@@ -1,14 +1,12 @@
 import {
+	Car,
 	ChevronDown,
 	ChevronUp,
 	Droplet,
 	Eye,
 	EyeOff,
-	Fuel,
-	Gauge,
 	Heart,
 	MapPin,
-	Settings2,
 	Trash2,
 } from "lucide-react";
 import { useState } from "react";
@@ -24,17 +22,35 @@ type Props = {
 	onShortlist?: (id: string) => void;
 	isShortlisted?: boolean;
 	alwaysExpanded?: boolean;
+	/** Desktop layout: image gets its own full-height column on the left */
+	sideImage?: boolean;
 };
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Scraped variants often repeat the make/model/year/fuel
+ * (e.g. "Porsche Cayenne, 2016, Diesel"). Those are shown elsewhere on
+ * the card, so strip them and tidy the leftover punctuation.
+ */
+function cleanVariant(l: Listing) {
+	if (!l.variant) return "";
+	let v = l.variant;
+	for (const term of [l.make, l.model, l.year?.toString(), l.fuel]) {
+		if (term) v = v.replace(new RegExp(`(?<![\\w-])${escapeRe(term)}(?![\\w-])`, "gi"), "");
+	}
+	return v
+		.replace(/\s+,/g, ",")
+		.replace(/,{2,}/g, ",")
+		.replace(/\s{2,}/g, " ")
+		.replace(/^[\s,;\-–|/]+|[\s,;\-–|/]+$/g, "")
+		.trim();
+}
 
 function formatPrice(price: number | null) {
 	if (price == null) return "—";
 	if (price >= 100000) return `₹${(price / 100000).toFixed(1)}L`;
 	return `₹${price.toLocaleString("en-IN")}`;
-}
-
-function formatKms(kms: number | null) {
-	if (kms == null) return "—";
-	return `${kms.toLocaleString("en-IN")} km`;
 }
 
 function formatKmsShort(kms: number | null) {
@@ -50,6 +66,7 @@ export function CarCard({
 	onShortlist,
 	isShortlisted,
 	alwaysExpanded,
+	sideImage,
 }: Props) {
 	const [imageOpen, setImageOpen] = useState(false);
 	const [expanded, setExpanded] = useState(false);
@@ -78,7 +95,7 @@ export function CarCard({
 	const logoSlug = listing.make?.toLowerCase().replace(/\s+/g, "-");
 	const logoUrl = logoSlug ? `/car-hunter-ui/logos/${logoSlug}.png` : null;
 
-	const modelText = [listing.model, listing.variant]
+	const modelText = [listing.model, cleanVariant(listing)]
 		.filter(Boolean)
 		.join(" ");
 
@@ -97,17 +114,6 @@ export function CarCard({
 	};
 
 	const specs = [
-		listing.fuel && { icon: Fuel, label: listing.fuel, tint: "bg-butter" },
-		listing.kms != null && {
-			icon: Gauge,
-			label: formatKms(listing.kms),
-			tint: "bg-sky",
-		},
-		listing.transmission && {
-			icon: Settings2,
-			label: listing.transmission,
-			tint: "bg-lavender",
-		},
 		listing.location && {
 			icon: MapPin,
 			label: listing.location,
@@ -115,7 +121,7 @@ export function CarCard({
 		},
 		listing.color && { icon: Droplet, label: listing.color, tint: "bg-mint" },
 	].filter(Boolean) as {
-		icon: typeof Fuel;
+		icon: typeof MapPin;
 		label: string;
 		tint: string;
 	}[];
@@ -126,8 +132,33 @@ export function CarCard({
 	return (
 		<>
 			<div
-				className={`group/card rounded-xl border-[1.5px] border-ink bg-card shadow-brutal overflow-hidden transition-[transform,box-shadow] duration-150 hover:-translate-x-px hover:-translate-y-px hover:shadow-brutal-lg${alwaysExpanded ? " h-full flex flex-col" : ""}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
+				className={`group/card rounded-xl border-[1.5px] border-ink bg-card shadow-brutal overflow-hidden transition-[transform,box-shadow] duration-150 hover:-translate-x-px hover:-translate-y-px hover:shadow-brutal-lg${alwaysExpanded ? ` h-full flex ${sideImage ? "flex-row" : "flex-col"}` : ""}${removing ? " animate-remove-card pointer-events-none" : ""}${hiding ? " animate-hide-card pointer-events-none" : ""}`}
 			>
+				{sideImage &&
+					(listing.image_url ? (
+						<button
+							type="button"
+							onClick={() => setImageOpen(true)}
+							className="relative shrink-0 w-2/5 min-h-40 self-stretch overflow-hidden border-r-[1.5px] border-ink bg-muted"
+							aria-label="View full image"
+						>
+							<img
+								src={listing.image_url}
+								alt={title}
+								loading="lazy"
+								className="absolute inset-0 h-full w-full object-contain transition-transform duration-300 group-hover/card:scale-[1.03]"
+							/>
+						</button>
+					) : (
+						<div className="shrink-0 w-2/5 min-h-40 self-stretch flex items-center justify-center border-r-[1.5px] border-ink bg-muted text-muted-foreground">
+							<Car size={28} />
+						</div>
+					))}
+				<div
+					className={
+						sideImage ? "flex-1 min-w-0 flex flex-col" : "contents"
+					}
+				>
 				{/* Tile row — clicking goes to link */}
 				{/* biome-ignore lint/a11y/useSemanticElements: nested action buttons prevent wrapping in <a> */}
 				<div
@@ -186,10 +217,15 @@ export function CarCard({
 							<span className="rounded-md border-[1.5px] border-ink bg-mint px-1.5 text-sm font-bold leading-5 text-ink tabular-nums">
 								{formatPrice(lowestPrice)}
 							</span>
-							{listing.kms != null && (
+							{(listing.kms != null || listing.fuel) && (
 								<span className="truncate tabular-nums">
-									{formatKmsShort(listing.kms)}
-									{listing.fuel ? ` · ${listing.fuel}` : ""}
+									{[
+										listing.kms != null &&
+											formatKmsShort(listing.kms),
+										listing.fuel,
+									]
+										.filter(Boolean)
+										.join(" · ")}
 								</span>
 							)}
 						</p>
@@ -223,7 +259,7 @@ export function CarCard({
 						onKeyDown={(e) => e.stopPropagation()}
 					>
 						<div className={`flex gap-3${alwaysExpanded ? " h-full" : " items-start"}`}>
-							{listing.image_url && (
+							{listing.image_url && !sideImage && (
 								<button
 									type="button"
 									onClick={() => setImageOpen(true)}
@@ -349,6 +385,7 @@ export function CarCard({
 						</div>
 					</div>
 				)}
+				</div>
 			</div>
 
 			{listing.image_url && (
