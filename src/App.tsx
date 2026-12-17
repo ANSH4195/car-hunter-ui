@@ -96,7 +96,8 @@ function HiddenView() {
 
 function App() {
 	const { listings, loading, error, hide, remove } = useListings();
-	const { filters, filtered, update, reset } = useFilters(listings);
+	const { filters, filtered, options, countWith, update, reset } =
+		useFilters(listings);
 	const {
 		shortlistedIds,
 		isLoaded,
@@ -181,9 +182,13 @@ function App() {
 			{view === "active" && (
 				<div className="flex flex-col flex-1">
 					{(() => {
-						const states = [...new Set(listings.map((l) => l.state).filter(Boolean) as string[])].sort();
-						const websites = [...new Set(listings.flatMap((l) => Object.keys(l.sources ?? {})))].sort();
-						const sharedProps = { filters, onChange: update, onReset: reset, states, websites };
+						const sharedProps = {
+							filters,
+							onChange: update,
+							onReset: reset,
+							options,
+							countWith,
+						};
 						return (
 							<>
 								<FilterStrip {...sharedProps} />
@@ -223,7 +228,7 @@ function App() {
 									</div>
 									<div className="shortlist-scroll flex gap-4 overflow-x-auto pt-1 pl-1 pb-3 pr-2">
 										{shortlistListings.map((listing) => (
-											<div key={listing.id} className="shrink-0 w-80 flex flex-col">
+											<div key={listing.id} className={`shrink-0 flex flex-col ${isDesktop ? "w-[28rem]" : "w-80"}`}>
 												<CarCard
 													listing={listing}
 													onShortlist={toggleShortlist}
@@ -231,6 +236,7 @@ function App() {
 													onHide={hideAndUnshortlist}
 													onRemove={removeAndUnshortlist}
 													alwaysExpanded={true}
+													sideImage={isDesktop}
 												/>
 											</div>
 										))}
@@ -248,7 +254,7 @@ function App() {
 								</p>
 							)}
 						{!loading && !error && mainListings.length > 0 && (
-							<div className={isDesktop ? "grid grid-cols-2 gap-4" : "flex flex-col gap-3"}>
+							<div className={isDesktop ? "grid grid-cols-2 min-[951px]:grid-cols-3 gap-4" : "flex flex-col gap-3"}>
 								{mainListings.map((listing) => (
 									<CarCard
 										key={listing.id}
@@ -260,6 +266,7 @@ function App() {
 											listing.id,
 										)}
 										alwaysExpanded={isDesktop}
+										sideImage={isDesktop}
 									/>
 								))}
 							</div>

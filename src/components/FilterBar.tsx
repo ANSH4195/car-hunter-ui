@@ -17,19 +17,13 @@ import {
 	SheetContent,
 	SheetTitle,
 } from "@/components/ui/sheet";
-import type { Filters } from "@/hooks/useFilters";
-
-const MAKES = [
-	"Audi",
-	"BMW",
-	"Ford",
-	"Jeep",
-	"Mercedes-Benz",
-	"Mitsubishi",
-	"Skoda",
-	"Volkswagen",
-	"Volvo",
-];
+import {
+	BUDGET_PRICE,
+	type FilterOptions,
+	type Filters,
+	KMS_OPTIONS,
+	PRICE_OPTIONS,
+} from "@/hooks/useFilters";
 
 const SORT_OPTIONS = [
 	{ value: "first_seen_desc", label: "Newest first" },
@@ -134,8 +128,8 @@ type SharedProps = {
 	filters: Filters;
 	onChange: (f: Partial<Filters>) => void;
 	onReset: () => void;
-	states: string[];
-	websites: string[];
+	options: FilterOptions;
+	countWith: (f: Partial<Filters>) => number;
 };
 
 type Props = SharedProps & {
@@ -143,18 +137,77 @@ type Props = SharedProps & {
 	onMobileOpenChange: (open: boolean) => void;
 };
 
+const formatLakh = (n: number) => `₹${n / 100000}L`;
+
+type Opt = { value: string; label: string; count?: number; note?: string };
+
+/** One filter dropdown; "all" is the empty choice and maps to null */
+function FilterSelect({
+	value,
+	onValueChange,
+	options,
+	anyLabel,
+	selectedLabel,
+	className,
+}: {
+	value: string | null;
+	onValueChange: (v: string | null) => void;
+	options: Opt[];
+	anyLabel?: string;
+	selectedLabel?: string;
+	className: string;
+}) {
+	return (
+		<Select
+			value={value ?? "all"}
+			onValueChange={(v) => onValueChange(v === "all" ? null : (v as string))}
+		>
+			<SelectTrigger className={className}>
+				<SelectValue>
+					{value == null
+						? anyLabel
+						: (selectedLabel ??
+							options.find((o) => o.value === value)?.label)}
+				</SelectValue>
+			</SelectTrigger>
+			<SelectContent className="w-max min-w-(--anchor-width)">
+				{anyLabel && <SelectItem value="all">{anyLabel}</SelectItem>}
+				{options.map((o) => (
+					<SelectItem key={o.value} value={o.value}>
+						<span className="flex-1">
+							{o.label}
+							{o.note && (
+								<span className="ml-1.5 rounded-full bg-mint px-1.5 text-[0.7rem] font-semibold">
+									{o.note}
+								</span>
+							)}
+						</span>
+						{o.count != null && (
+							<span
+								className={`tabular-nums text-xs ${o.count === 0 ? "text-muted-foreground/60" : "text-muted-foreground"}`}
+							>
+								{o.count}
+							</span>
+						)}
+					</SelectItem>
+				))}
+			</SelectContent>
+		</Select>
+	);
+}
+
 function FilterControls({
 	filters,
 	onChange,
 	showLabels = false,
-	states,
-	websites,
+	options,
+	countWith,
 }: {
 	filters: Filters;
 	onChange: (f: Partial<Filters>) => void;
 	showLabels?: boolean;
-	states: string[];
-	websites: string[];
+	options: FilterOptions;
+	countWith: (f: Partial<Filters>) => number;
 }) {
 	// Compact mode = horizontal pill strip; active filters get a lavender fill
 	const tw = (active: boolean) =>
@@ -172,142 +225,114 @@ function FilterControls({
 			el
 		);
 
+	const toNum = (v: string | null) => (v == null ? null : Number(v));
+
 	return (
 		<>
 			{wrap(
-				"Make",
-				<Select
-					value={filters.make ?? "all"}
-					onValueChange={(v) =>
-						onChange({ make: v === "all" ? null : v })
+				"Model",
+				<FilterSelect
+					className={tw(filters.model != null)}
+					value={filters.model}
+					onValueChange={(v) => onChange({ model: v })}
+					anyLabel="All Models"
+					options={options.models.map((m) => ({
+						value: m,
+						label: m,
+						count: countWith({ model: m }),
+					}))}
+				/>,
+			)}
+
+			{wrap(
+				"Max Price",
+				<FilterSelect
+					className={tw(filters.maxPrice != null)}
+					value={filters.maxPrice?.toString() ?? null}
+					onValueChange={(v) => onChange({ maxPrice: toNum(v) })}
+					anyLabel="Any Price"
+					selectedLabel={
+						filters.maxPrice != null
+							? `Under ${formatLakh(filters.maxPrice)}`
+							: undefined
 					}
-				>
-					<SelectTrigger className={tw(filters.make != null)}>
-						<SelectValue>{filters.make ?? "All Makes"}</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value="all">All Makes</SelectItem>
-						{MAKES.map((m) => (
-							<SelectItem key={m} value={m}>
-								{m}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>,
+					options={PRICE_OPTIONS.map((p) => ({
+						value: p.toString(),
+						label: `Under ${formatLakh(p)}`,
+						note: p === BUDGET_PRICE ? "budget" : undefined,
+						count: countWith({ maxPrice: p }),
+					}))}
+				/>,
+			)}
+
+			{wrap(
+				"Min Year",
+				<FilterSelect
+					className={tw(filters.minYear != null)}
+					value={filters.minYear?.toString() ?? null}
+					onValueChange={(v) => onChange({ minYear: toNum(v) })}
+					anyLabel="Any Year"
+					options={options.years.map((y) => ({
+						value: y.toString(),
+						label: `${y}+`,
+						count: countWith({ minYear: y }),
+					}))}
+				/>,
+			)}
+
+			{wrap(
+				"Max KMs",
+				<FilterSelect
+					className={tw(filters.maxKms != null)}
+					value={filters.maxKms?.toString() ?? null}
+					onValueChange={(v) => onChange({ maxKms: toNum(v) })}
+					anyLabel="Any KMs"
+					options={KMS_OPTIONS.map((k) => ({
+						value: k.toString(),
+						label: `Under ${k / 1000}K`,
+						count: countWith({ maxKms: k }),
+					}))}
+				/>,
 			)}
 
 			{wrap(
 				"State",
-				<Select
-					value={filters.state ?? "all"}
-					onValueChange={(v) =>
-						onChange({ state: v === "all" ? null : v })
-					}
-				>
-					<SelectTrigger className={tw(filters.state != null)}>
-						<SelectValue>
-							{filters.state ?? "All States"}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value="all">All States</SelectItem>
-						{states.map((s) => (
-							<SelectItem key={s} value={s}>
-								{s}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>,
+				<FilterSelect
+					className={tw(filters.state != null)}
+					value={filters.state}
+					onValueChange={(v) => onChange({ state: v })}
+					anyLabel="All States"
+					options={options.states.map((st) => ({
+						value: st,
+						label: st,
+						count: countWith({ state: st }),
+					}))}
+				/>,
 			)}
 
-			{websites.length > 0 &&
+			{options.websites.length > 0 &&
 				wrap(
 					"Website",
 					<WebsiteMultiSelect
 						value={filters.websites}
 						onChange={(v) => onChange({ websites: v })}
-						websites={websites}
+						websites={options.websites}
 						className={showLabels ? "w-full" : "shrink-0 [&>button]:rounded-full [&>button]:pl-3.5"}
 					/>,
 				)}
 
 			{wrap(
-				"Min Year",
-				<Select
-					value={filters.minYear?.toString() ?? "all"}
-					onValueChange={(v) =>
-						onChange({ minYear: v === "all" ? null : Number(v) })
-					}
-				>
-					<SelectTrigger className={tw(filters.minYear != null)}>
-						<SelectValue>
-							{filters.minYear
-								? `${filters.minYear}+`
-								: "Any Year"}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value="all">Any Year</SelectItem>
-						{[2018, 2019, 2020, 2021, 2022, 2023, 2024].map((y) => (
-							<SelectItem key={y} value={y.toString()}>
-								{y}+
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>,
-			)}
-
-			{wrap(
-				"Max KMs",
-				<Select
-					value={filters.maxKms?.toString() ?? "all"}
-					onValueChange={(v) =>
-						onChange({ maxKms: v === "all" ? null : Number(v) })
-					}
-				>
-					<SelectTrigger className={tw(filters.maxKms != null)}>
-						<SelectValue>
-							{filters.maxKms
-								? `Under ${filters.maxKms / 1000}K`
-								: "Any KMs"}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value="all">Any KMs</SelectItem>
-						{[25000, 50000, 75000, 100000, 125000].map((k) => (
-							<SelectItem key={k} value={k.toString()}>
-								Under {k / 1000}K
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>,
-			)}
-
-			{wrap(
 				"Sort",
-				<Select
+				<FilterSelect
+					className={tw(filters.sort !== "first_seen_desc")}
 					value={filters.sort}
 					onValueChange={(v) =>
-						onChange({ sort: v as Filters["sort"] })
+						onChange({
+							sort: (v ?? "first_seen_desc") as Filters["sort"],
+						})
 					}
-				>
-					<SelectTrigger className={tw(filters.sort !== "first_seen_desc")}>
-						<SelectValue>
-							{
-								SORT_OPTIONS.find(
-									(o) => o.value === filters.sort,
-								)?.label
-							}
-						</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						{SORT_OPTIONS.map((o) => (
-							<SelectItem key={o.value} value={o.value}>
-								{o.label}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>,
+					options={SORT_OPTIONS}
+				/>,
 			)}
 		</>
 	);
@@ -345,8 +370,8 @@ export function FilterStrip({
 	filters,
 	onChange,
 	onReset,
-	states,
-	websites,
+	options,
+	countWith,
 }: SharedProps) {
 	return (
 		<div className="hidden md:block sticky top-[60px] z-10 border-b-2 border-ink bg-background/90 backdrop-blur">
@@ -357,8 +382,8 @@ export function FilterStrip({
 				<FilterControls
 					filters={filters}
 					onChange={onChange}
-					states={states}
-					websites={websites}
+					options={options}
+					countWith={countWith}
 				/>
 				<Button
 					variant="outline"
@@ -378,8 +403,8 @@ export function FilterBar({
 	onReset,
 	mobileOpen,
 	onMobileOpenChange,
-	states,
-	websites,
+	options,
+	countWith,
 }: Props) {
 	return (
 		<Sheet open={mobileOpen} onOpenChange={onMobileOpenChange}>
@@ -409,8 +434,8 @@ export function FilterBar({
 							filters={filters}
 							onChange={onChange}
 							showLabels
-							states={states}
-							websites={websites}
+							options={options}
+							countWith={countWith}
 						/>
 					</div>
 					<div className="px-4 py-4 border-t-2 border-ink mt-auto">
